@@ -301,6 +301,9 @@ rm $BUILDROOT_DIR/.config 2>/dev/null || true
 # ln -fs $br_conf $BUILDROOT_DIR/.config
 br_exts=$(join_by : "${br_exts[@]}")
 (cd $BUILDROOT_DIR && make defconfig BR2_DEFCONFIG=$br_conf BR2_EXTERNAL="${br_exts}")
+# Read the kernel version from its source, so the headers series Buildroot
+# derives from it is in .config before the clean below compares configs.
+(cd $BUILDROOT_DIR && make linux-source-probe)
 # Buildroot leaves a deselected package's files in place and does not rebuild a
 # package whose options changed, so clean the packages the change affects,
 # using the config and dependency graph the previous configure saved beside the

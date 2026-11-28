@@ -41,24 +41,6 @@ def update_files(kernel_version, release_date):
         kernel_contents,
     )
 
-    # Update the major version in BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_1
-    kernel_version_parts = kernel_version.split(".")
-    major_version_parts = kernel_version_parts[:2]
-    major_version = ".".join(major_version_parts)
-    if major_version in ["6.12", "6.13", "6.14", "6.15", "6.17"]:
-        # Note: Buildroot supports at most 6_11
-        major_version = "6.11"
-    kernel_contents = re.sub(
-        r"BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_\d+_\d+",
-        f'BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_{major_version.replace(".", "_")}',
-        kernel_contents,
-    )
-    kernel_contents = re.sub(
-        r"BR2_KERNEL_HEADERS_\d+_\d+",
-        f'BR2_KERNEL_HEADERS_{major_version.replace(".", "_")}',
-        kernel_contents,
-    )
-
     with open("configs-base/pre/buildroot/kernel", "w") as kernel_file:
         kernel_file.write(kernel_contents)
 

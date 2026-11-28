@@ -7,13 +7,11 @@ BR2_KERNEL_HEADERS_AS_KERNEL=y
 # https://github.com/skiffos/linux/tree/skiff-jetson-5.10.x-9
 # version 5.10.104
 # BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="$(call github,skiffos,linux,26cfd067b9113af207849146b86607a10fedd5c6)/linux-jetson_35.3-nvidia-5.10.104-r9.tar.gz"
-# BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_5_10=y
 
 # oe4t-patches-l4t-r35.3.ga -> skiff/linux#skiff-jetson-5.10.x
 # https://github.com/skiffos/linux/tree/skiff-jetson-5.10.x-10
 # version 5.10.120
 BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="$(call github,skiffos,linux,76678311c10b59a385a6d74152f3a0b976ae2a67)/linux-jetson_35.3-nvidia-5.10.120-r1.tar.gz"
-BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_5_10=y
 
 BR2_LINUX_KERNEL_USE_DEFCONFIG=y
 BR2_LINUX_KERNEL_DEFCONFIG="tegra"

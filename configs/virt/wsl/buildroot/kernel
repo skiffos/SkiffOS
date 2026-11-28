@@ -4,4 +4,3 @@ BR2_KERNEL_HEADERS_AS_KERNEL=y
 
 # linux-msft-wsl-5.10.y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="https://github.com/microsoft/WSL2-Linux-Kernel/archive/d489414c23af0cf54edd196b5400bb831fc35b02/linux-WSL2-5.10.102-r1.tar.gz"
-BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_5_10=y
