@@ -1,0 +1,32 @@
+From: Christian Stewart <christian@aperture.us>
+Subject: [PATCH] install: skip masked default instances when applying presets
+
+Preset application already skips masked units. A template whose default
+instance is masked instead returns ERFKILL from install_info_symlink_wants,
+causing preset-all to fail. This prevents filesystem generation when getty on
+tty1 is deliberately masked for a display manager.
+
+Skip masked default instances when UNIT_FILE_IGNORE_AUXILIARY_FAILURE is set,
+as execute_preset requests. Preserve the error for explicit enable commands
+and keep creating the template aliases used by other virtual terminals.
+
+Upstream: Not submitted
+Signed-off-by: Christian Stewart <christian@aperture.us>
+---
+--- a/src/shared/install.c
++++ b/src/shared/install.c
+@@ -2074,8 +2074,13 @@
+                 if (r < 0)
+                         return r;
+ 
+-                if (instance.install_mode == INSTALL_MODE_MASKED)
++                if (instance.install_mode == INSTALL_MODE_MASKED) {
++                        /* Presets skip masked units, including a template's default instance. */
++                        if (FLAGS_SET(file_flags, UNIT_FILE_IGNORE_AUXILIARY_FAILURE))
++                                return install_changes_add(changes, n_changes, INSTALL_CHANGE_IS_MASKED, instance.path, NULL);
++
+                         return install_changes_add(changes, n_changes, -ERFKILL, instance.path, NULL);
++                }
+ 
+                 n = instance.name;
+ 
