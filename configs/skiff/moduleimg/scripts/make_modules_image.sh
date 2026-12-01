@@ -6,7 +6,10 @@
 # The directory persists so an incremental build that reinstalls no modules
 # still packs the last ones. When the target holds modules, they name the
 # current kernel releases, and the trees of every other release are dropped,
-# so a kernel update does not keep packing the old kernel's modules.
+# so a kernel update does not keep packing the old kernel's modules. When the
+# target holds a release's kernel/ tree, the kernel was reinstalled, and its
+# tree replaces the packed one, so a module the kernel config dropped is not
+# packed. Out-of-tree modules under updates/ and extra/ are still merged.
 #
 # Buildroot's depmod indexes only the modules the current build left in the
 # target, which after an incremental build may be a single package's, so the
@@ -38,6 +41,12 @@ if [ -n "${releases}" ]; then
     fi
   done
 fi
+
+for release in ${releases}; do
+  if [ -d "${TARGET_MODULES_DIR}/${release}/kernel" ]; then
+    rm -rf "${MODULES_DIR:?}/${release}/kernel"
+  fi
+done
 
 rsync -rv --remove-source-files ${TARGET_MODULES_DIR}/ ${MODULES_DIR}/
 rm -rf ${TARGET_MODULES_DIR}/* || true
