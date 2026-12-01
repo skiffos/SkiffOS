@@ -42,6 +42,9 @@ The serial console is on UART2 at 115200 8N1.
 
  - Camera: OV5640 on the CSI interface (`ov5640` and `sun6i-csi` modules).
  - Ethernet: the S3's internal PHY.
- - WiFi: RTL8189ES, built out of tree by the `rtl8189es` package.
+ - WiFi: RTL8189ES, built out of tree by the `rtl8189es` package. The driver
+   has no SAE, so WPA3-only networks cannot be joined; NetworkManager disables
+   PMF on WiFi connections so WPA2/WPA3 transition-mode networks join over
+   WPA2.
  - Mainline Linux has no hardware H.264 encoder for the S3, so the camera
    delivers raw or MJPEG frames.
