@@ -2,14 +2,8 @@ BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
 BR2_KERNEL_HEADERS_AS_KERNEL=y
 
-# Steam Jupiter-main channel as of Jan 14, 2025
-# https://steamdeck-packages.steamos.cloud/archlinux-mirror/sources/jupiter-main/linux-neptune-68-6.8.12.valve9-2.src.tar.gz
-# 6.8.12-valve9
-# commit 5c4a599ea95cc2aa8253c620568097f6b17e92fe
-# BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="$(call github,skiffos,linux,5c4a599ea95cc2aa8253c620568097f6b17e92fe)/linux-valve-6.8.12-valve9-1.tar.gz"
-
-# Steam Jupiter-main channel as of May 17, 2025
-# https://steamdeck-packages.steamos.cloud/archlinux-mirror/sources/jupiter-main/linux-neptune-611-6.11.11.valve9-2.src.tar.gz
-# 6.11.11-valve9-2
-# commit f652cccb2cfcd1d91c08bb884595a389b1b3e22a
-BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="$(call github,skiffos,linux,f652cccb2cfcd1d91c08bb884595a389b1b3e22a)/linux-valve-6.11.11-valve9-2.tar.gz"
+# Steam jupiter-main channel as of 2026-12-01, mirrored to skiffos/linux
+# by scripts/update_neptune.bash.
+# https://steamdeck-packages.steamos.cloud/archlinux-mirror/sources/jupiter-main/linux-neptune-73-7.3.5.valve1-1.src.tar.gz
+# tag 7.3.5-valve1
+BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="$(call github,skiffos,linux,b34e3e1d99a9ea71fecbea33d1a11bbc4c2fcde7)/linux-valve-7.3.5-valve1-1.tar.gz"

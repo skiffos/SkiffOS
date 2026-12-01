@@ -11,7 +11,7 @@ Reference:
  - https://en.wikipedia.org/wiki/Steam_Deck
  - https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28
  - https://github.com/mikeroyal/Steam-Deck-Guide
- - https://steamdeck-packages.steamos.cloud/archlinux-mirror/sources/jupiter-beta/
+ - https://steamdeck-packages.steamos.cloud/archlinux-mirror/sources/jupiter-main/
 
 ## Getting Started
 
@@ -37,6 +37,71 @@ You only need to run the `format` step once. It will create the partition table.
 The `install` step will overwrite the current Skiff installation on the card,
 taking care to not touch any persistent data (from the persist partition). It's
 safe to upgrade Skiff independently from your persistent data.
+
+## Updating the Kernel and Firmware
+
+Valve publishes the Deck kernel (`linux-neptune-*`) and firmware
+(`linux-firmware-neptune-*`) only as Arch source packages in the SteamOS
+package mirror. Each `src.tar.gz` holds a bare Git repository and the PKGBUILD
+naming the tag it builds. Buildroot fetches pinned GitHub tarballs, so the
+tags are mirrored into [skiffos/linux] (branch `valve-<major>.<minor>.x`) and
+[skiffos/linux-firmware-neptune].
+
+[skiffos/linux]: https://github.com/skiffos/linux
+[skiffos/linux-firmware-neptune]: https://github.com/skiffos/linux-firmware-neptune
+
+`scripts/update_neptune.bash` does the whole bump. From the SkiffOS root:
+
+```sh
+$ ./configs/valve/deck/scripts/update_neptune.bash             # jupiter-main
+$ ./configs/valve/deck/scripts/update_neptune.bash jupiter-3.10 # a stable channel
+```
+
+It picks the newest kernel and firmware in the channel, pushes each tag to its
+mirror, and rewrites:
+
+ - `buildroot/kernel`: the kernel tarball location
+ - `kernel/02-neptune`: Valve's `config-neptune` fragment, verbatim
+ - `buildroot_ext/package/linux-firmware-neptune`: version, commit and hashes
+ - the board table in the top-level `README.md`
+
+Pushing needs write access to both mirrors. `NEPTUNE_LINUX_KEY` and
+`NEPTUNE_FIRMWARE_KEY` name per-repository deploy keys (default
+`~/.ssh/id_skiffos_linux` and `~/.ssh/id_skiffos_linux_firmware_neptune`);
+without them the script uses your normal SSH config. `NEPTUNE_PUSH=0` rewrites
+the config without pushing, for re-running after the tags are already on
+GitHub.
+
+The script exits non-zero if a path the firmware package installs is missing
+from the new tag. Valve occasionally moves files (the CS35L41 amplifier
+firmware moved under `cirrus/` in 2026); edit the `DIRS`/`FILES` lists in
+`linux-firmware-neptune.mk` and run it again. Review the `02-neptune` diff for
+options that conflict with `03-fixes`, then rebuild:
+
+```sh
+$ SKIFF_WORKSPACE=deck make configure compile
+```
+
+## Updating Over SSH
+
+A Deck running SkiffOS from the NVMe can be updated in place without an SD
+card. `scripts/push_intel_desktop.bash` copies the new kernel, squashfs and
+`skiff-init` into `/mnt/persist/boot` next to the installed ones:
+
+```sh
+$ SKIFF_WORKSPACE=deck ./scripts/push_intel_desktop.bash root@my-deck:22
+$ ssh root@my-deck reboot
+```
+
+Each release is installed as `bzImage-skiffos-<release>` and
+`init-skiffos-<release>.squashfs`. rEFInd boots the newest kernel and lists the
+older ones, so if the new release does not come up, power on while watching the
+rEFInd menu (hold the power button to force off first) and select the previous
+kernel. Files are copied under temporary names and renamed into place, kernel
+last, so an interrupted copy leaves the previous release as the default.
+
+Delete old `bzImage-skiffos-*` / `init-skiffos-*.squashfs` pairs once the new
+one is known good; the script refuses to copy if `/mnt/persist/boot` lacks room.
 
 ## Boot Process
 

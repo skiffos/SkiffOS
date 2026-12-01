@@ -5,9 +5,9 @@
 ################################################################################
 
 # https://steamdeck-packages.steamos.cloud/archlinux-mirror/sources/jupiter-main
-# linux-firmware-neptune-20230217-1.src.tar.gz
-LINUX_FIRMWARE_NEPTUNE_VERSION = 20230217
-LINUX_FIRMWARE_NEPTUNE_SITE = $(call github,skiffos,linux-firmware-neptune,jupiter-$(LINUX_FIRMWARE_NEPTUNE_VERSION)-rtw-debug)
+# linux-firmware-neptune-jupiter.20260910.1-1.src.tar.gz
+LINUX_FIRMWARE_NEPTUNE_VERSION = 20260910.1
+LINUX_FIRMWARE_NEPTUNE_SITE = $(call github,skiffos,linux-firmware-neptune,9dda50b0fb2ac2ea4f0ec41f21e731c5c8e8ad85)
 
 LINUX_FIRMWARE_NEPTUNE_DEPENDENCIES = linux-firmware
 
@@ -22,21 +22,20 @@ LINUX_FIRMWARE_NEPTUNE_DIRS += \
 	ath11k \
 	bnx2* \
 	brcm \
-	carl9170* \
-	cs35l41-dsp1-* \
-	qed \
-	silabs
+	qed
 LINUX_FIRMWARE_NEPTUNE_FILES += \
-	TDA7706* \
 	atmel/wilc1000* \
-	atmsar11.fw \
-	cbfw* \
-	tr_smctr*
+	carl9170* \
+	cbfw*
 
 LINUX_FIRMWARE_NEPTUNE_DIRS += amdgpu
 LINUX_FIRMWARE_NEPTUNE_ALL_LICENSE_FILES += LICENSE.amdgpu
 
-LINUX_FIRMWARE_NEPTUNE_FILES += intel/ibt-* intel/ice* intelliport2*
+# Speaker amplifier DSP firmware for the Deck's CS35L41 pair.
+LINUX_FIRMWARE_NEPTUNE_FILES += cirrus/cs35l41-dsp1-spk-prot.*
+LINUX_FIRMWARE_NEPTUNE_ALL_LICENSE_FILES += LICENSE.cirrus
+
+LINUX_FIRMWARE_NEPTUNE_FILES += intel/ibt-* intel/ice
 LINUX_FIRMWARE_NEPTUNE_ALL_LICENSE_FILES += LICENCE.ibt_firmware
 
 LINUX_FIRMWARE_NEPTUNE_FILES += cxgb*
@@ -52,7 +51,8 @@ LINUX_FIRMWARE_NEPTUNE_ALL_LICENSE_FILES += \
 LINUX_FIRMWARE_NEPTUNE_DIRS += qca qcom
 LINUX_FIRMWARE_NEPTUNE_ALL_LICENSE_FILES += LICENSE.qcom
 
-LINUX_FIRMWARE_NEPTUNE_DIRS += rtw88 rtlwifi
+# Wi-Fi and Bluetooth for the LCD Deck's RTL8822CE.
+LINUX_FIRMWARE_NEPTUNE_DIRS += rtw88 rtl_bt rtlwifi
 LINUX_FIRMWARE_NEPTUNE_ALL_LICENSE_FILES += LICENCE.rtlwifi_firmware.txt
 
 # Some license files may be listed more than once, so we have to remove
@@ -72,7 +72,6 @@ define LINUX_FIRMWARE_NEPTUNE_BUILD_CMDS
 		bsdtar --null -cf - --format=newc @- > $(@D)/amd-ucode.img
 endef
 
-LINUX_FIRMWARE_NEPTUNE_INSTALL_TARGET = YES
 define LINUX_FIRMWARE_NEPTUNE_INSTALL_TARGET_CMDS
 	mkdir -p $(TARGET_DIR)/lib/firmware
 	cd $(@D) && \
