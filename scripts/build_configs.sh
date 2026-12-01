@@ -300,10 +300,24 @@ mkdir -p $SKIFF_FINAL_CONFIG_DIR/defconfig
 rm $BUILDROOT_DIR/.config 2>/dev/null || true
 # ln -fs $br_conf $BUILDROOT_DIR/.config
 br_exts=$(join_by : "${br_exts[@]}")
-(cd $BUILDROOT_DIR && make defconfig BR2_DEFCONFIG=$br_conf BR2_EXTERNAL="${br_exts}")
+br_defconfig() {
+  (cd $BUILDROOT_DIR && make defconfig BR2_DEFCONFIG=$br_conf BR2_EXTERNAL="${br_exts}")
+}
+br_defconfig
 # Read the kernel version from its source, so the headers series Buildroot
-# derives from it is in .config before the clean below compares configs.
+# derives from it is in .config before the clean below compares configs. The
+# first defconfig evaluated the config against the previous series, or the
+# oldest one, and silently dropped what that series cannot support, such as
+# glibc and every package depending on it. Run defconfig again so the requested
+# config is evaluated against the probed series.
 (cd $BUILDROOT_DIR && make linux-source-probe)
+if grep -q "^BR2_KERNEL_HEADERS_AS_KERNEL=y" $BUILDROOT_DIR/.config &&
+  grep -qE "^BR2_LINUX_KERNEL_CUSTOM_(TARBALL|GIT|HG|SVN)=y" $BUILDROOT_DIR/.config &&
+  [ ! -f $BUILDROOT_DIR/.br2-kernel-source.mk ]; then
+  echo "Could not download the kernel source to read its version; run make configure again."
+  exit 1
+fi
+br_defconfig
 # Buildroot leaves a deselected package's files in place and does not rebuild a
 # package whose options changed, so clean the packages the change affects,
 # using the config and dependency graph the previous configure saved beside the
