@@ -1,0 +1,3 @@
+# disable rngd: the V3s has no hardware RNG, jitterentropy fails its
+# self-test on this core, and the kernel CRNG seeds itself
+# BR2_PACKAGE_RNG_TOOLS is not set
