@@ -20,3 +20,8 @@ CONFIG_BLK_DEV_MD=y
 CONFIG_BLK_DEV_PCIESSD_MTIP32XX=y
 
 CONFIG_PHY_INTEL_LGM_EMMC=y
+
+# x86_64_defconfig builds i915 in, which selects DRM_TTM=y. Valve's TTM calls
+# drm_exec, and DRM_EXEC is only selected by modules (amdgpu, xe), so a
+# built-in TTM fails to link. The Deck has no Intel GPU.
+CONFIG_DRM_I915=m
