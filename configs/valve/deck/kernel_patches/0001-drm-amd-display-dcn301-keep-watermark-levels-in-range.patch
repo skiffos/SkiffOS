@@ -1,0 +1,29 @@
+From: Christian Stewart <christian@aperture.us>
+Subject: [PATCH] drm/amd/display: dcn301: keep watermark levels in range
+
+Van Gogh reports two DF P-states on the Steam Deck, so vlevel_max is 1.
+clamp(vlevel_req, 2, vlevel_max) then returns its lower bound, 2, which is
+past dml->soc.num_states, and calculate_wm_set_for_vlevel() warns and reads
+the duplicated last clock level. clamp() requires lo <= hi; min(max()) caps
+the level at vlevel_max, as the code did before the clamp() conversion.
+
+Signed-off-by: Christian Stewart <christian@aperture.us>
+
+---
+--- a/drivers/gpu/drm/amd/display/dc/dml/dcn301/dcn301_fpu.c
++++ b/drivers/gpu/drm/amd/display/dc/dml/dcn301/dcn301_fpu.c
+@@ -450,12 +450,12 @@
+ 						&context->bw_ctx.dml, pipes, pipe_cnt);
+ 	/* WM Set C */
+ 	table_entry = &bw_params->wm_table.entries[WM_C];
+-	vlevel = clamp(vlevel_req, 2, vlevel_max);
++	vlevel = min(max(vlevel_req, 2), vlevel_max);
+ 	calculate_wm_set_for_vlevel(vlevel, table_entry, &context->bw_ctx.bw.dcn.watermarks.c,
+ 						&context->bw_ctx.dml, pipes, pipe_cnt);
+ 	/* WM Set B */
+ 	table_entry = &bw_params->wm_table.entries[WM_B];
+-	vlevel = clamp(vlevel_req, 1, vlevel_max);
++	vlevel = min(max(vlevel_req, 1), vlevel_max);
+ 	calculate_wm_set_for_vlevel(vlevel, table_entry, &context->bw_ctx.bw.dcn.watermarks.b,
+ 						&context->bw_ctx.dml, pipes, pipe_cnt);
+ 
