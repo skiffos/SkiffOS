@@ -82,6 +82,16 @@ options that conflict with `03-fixes`, then rebuild:
 $ SKIFF_WORKSPACE=deck make configure compile
 ```
 
+A new kernel series can rename or add a Kconfig symbol that the deck fragments
+depend on, and the merge drops the dependent options silently (Linux 6.13 made
+`I2C_DESIGNWARE_CORE` a visible option, which cost the Deck its speakers). After
+the build, list the Deck-relevant options Valve enables that the built kernel
+lacks, and add the ones the Deck needs to `kernel/01-base`:
+
+```sh
+$ ./configs/valve/deck/scripts/kernel_config_gaps.bash
+```
+
 ## Updating Over SSH
 
 A Deck running SkiffOS from the NVMe can be updated in place without an SD
@@ -92,6 +102,9 @@ card. `scripts/push_intel_desktop.bash` copies the new kernel, squashfs and
 $ SKIFF_WORKSPACE=deck ./scripts/push_intel_desktop.bash root@my-deck:22
 $ ssh root@my-deck reboot
 ```
+
+After the reboot, check `uname -r`, `/etc/skiff-release`, and that
+`/proc/asound/cards` lists `acp5x` (the internal speakers and headphone jack).
 
 Each release is installed as `bzImage-skiffos-<release>` and
 `init-skiffos-<release>.squashfs`. rEFInd boots the newest kernel and lists the
