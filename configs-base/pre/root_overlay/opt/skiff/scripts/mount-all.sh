@@ -310,3 +310,19 @@ done
 # Probe udev to make sure any new kernel modules are picked up.
 systemctl daemon-reload
 systemctl restart --no-block systemd-udev-trigger.service || true
+
+# Units the etc overrides enable joined their targets after systemd planned
+# this boot, so the reload above loads them without starting them. Queue each
+# one whose target this boot is starting or has reached; ordering still applies.
+for wants in $PERSIST_ROOT/skiff/etc/systemd/system/*.wants; do
+    [ -d "$wants" ] || continue
+    target=$(basename "$wants" .wants)
+    if [ -z "$(systemctl show -P Job "$target")" ] && \
+           ! systemctl -q is-active "$target"; then
+        continue
+    fi
+    for unit in "$wants"/*; do
+        [ -e "$unit" ] || continue
+        systemctl start --no-block "$(basename "$unit")" || true
+    done
+done
