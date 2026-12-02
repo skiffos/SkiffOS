@@ -8,10 +8,13 @@
 # mirrors each tag into skiffos/linux (branch valve-<major>.<minor>.x) and
 # skiffos/linux-firmware-neptune, then rewrites the config to pin the commits:
 #
-#   buildroot/kernel        kernel tarball location
-#   kernel/02-neptune       Valve's config-neptune fragment, verbatim
-#   linux-firmware-neptune  version, commit and hashes
-#   README.md (repo root)   board table kernel version
+#   buildroot/kernel                 kernel tarball location
+#   resources/linux-neptune.config   Valve's config.x86_64, the base config
+#   kernel/02-neptune                Valve's config-neptune fragment, verbatim
+#   linux-firmware-neptune           version, commit and hashes
+#   README.md (repo root)            board table kernel version
+#
+# Run trim_kernel_config.bash afterwards to regenerate kernel/05-trim.
 #
 # Usage, from the SkiffOS root:
 #
@@ -134,6 +137,9 @@ cat >"${DECK}/buildroot/kernel" <<EOF
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
 BR2_KERNEL_HEADERS_AS_KERNEL=y
+# BR2_LINUX_KERNEL_USE_ARCH_DEFAULT_CONFIG is not set
+BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
+BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="SKIFF_CONFIG_ROOT/resources/linux-neptune.config"
 
 # Steam ${CHANNEL} channel as of $(date +%Y-%m-%d), mirrored to skiffos/linux
 # by scripts/update_neptune.bash.
@@ -141,6 +147,7 @@ BR2_KERNEL_HEADERS_AS_KERNEL=y
 # tag ${ktag}
 BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="\$(call github,skiffos,linux,${kcommit})/linux-valve-${ktag}-${kpkgrel}.tar.gz"
 EOF
+cp "${kdir}/config.x86_64" "${DECK}/resources/linux-neptune.config"
 cp "${kdir}/config-neptune" "${DECK}/kernel/02-neptune"
 sed -i -E "s/(\| \[valve\/deck\] +\| N\/A +\| ✔ )valve-[^ ]+/\1valve-${ktag%%-valve*}/" "${SKIFF_ROOT}/README.md"
 
@@ -186,5 +193,6 @@ done <<<"${paths}"
 
 echo
 echo "Updated valve/deck to kernel ${ktag} and firmware ${ftag}."
-echo "Review the diff, especially kernel/02-neptune, then rebuild."
+echo "Review the diff, especially kernel/02-neptune, then run"
+echo "trim_kernel_config.bash and rebuild."
 exit ${missing}

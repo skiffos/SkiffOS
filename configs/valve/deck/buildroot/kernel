@@ -1,6 +1,9 @@
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
 BR2_KERNEL_HEADERS_AS_KERNEL=y
+# BR2_LINUX_KERNEL_USE_ARCH_DEFAULT_CONFIG is not set
+BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
+BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="SKIFF_CONFIG_ROOT/resources/linux-neptune.config"
 
 # Steam jupiter-main channel as of 2026-12-01, mirrored to skiffos/linux
 # by scripts/update_neptune.bash.
