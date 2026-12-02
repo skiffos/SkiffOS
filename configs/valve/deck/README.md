@@ -61,6 +61,7 @@ It picks the newest kernel and firmware in the channel, pushes each tag to its
 mirror, and rewrites:
 
  - `buildroot/kernel`: the kernel tarball location
+ - `resources/linux-neptune.config`: Valve's `config.x86_64`, the base config
  - `kernel/02-neptune`: Valve's `config-neptune` fragment, verbatim
  - `buildroot_ext/package/linux-firmware-neptune`: version, commit and hashes
  - the board table in the top-level `README.md`
@@ -76,21 +77,63 @@ The script exits non-zero if a path the firmware package installs is missing
 from the new tag. Valve occasionally moves files (the CS35L41 amplifier
 firmware moved under `cirrus/` in 2026); edit the `DIRS`/`FILES` lists in
 `linux-firmware-neptune.mk` and run it again. Review the `02-neptune` diff for
-options that conflict with `03-fixes`, then rebuild:
+options that conflict with `03-fixes`, then regenerate the trim (see below) and
+rebuild:
 
 ```sh
+$ SKIFF_WORKSPACE=deck make configure br/linux-source
+$ ./configs/valve/deck/scripts/trim_kernel_config.bash
 $ SKIFF_WORKSPACE=deck make configure compile
 ```
 
-A new kernel series can rename or add a Kconfig symbol that the deck fragments
-depend on, and the merge drops the dependent options silently (Linux 6.13 made
+A new kernel series can rename or add a Kconfig symbol that a fragment depends
+on, and the merge drops the dependent options silently (Linux 6.13 made
 `I2C_DESIGNWARE_CORE` a visible option, which cost the Deck its speakers). After
 the build, list the Deck-relevant options Valve enables that the built kernel
-lacks, and add the ones the Deck needs to `kernel/01-base`:
+lacks, and add the ones the Deck needs to `kernel/04-keep`:
 
 ```sh
 $ ./configs/valve/deck/scripts/kernel_config_gaps.bash
 ```
+
+Its second list names the options Valve enables that another layer's fragment
+disables. Re-enable the ones the Deck needs in `kernel/03-fixes`. SkiffOS's
+base disables `OVERLAY_FS_METACOPY`, for example, but the persistent overlays,
+such as the NetworkManager connections under `/mnt/persist/skiff`, hold
+metacopy entries, and a kernel without it refuses them and loses the Wi-Fi
+profiles.
+
+### Kernel Config
+
+The kernel builds from Valve's `config.x86_64`, with these fragments applied in
+order after the other layers' fragments:
+
+ - `kernel/02-neptune`: Valve's Deck options
+ - `kernel/03-fixes`: built-in eMMC drivers, unsigned and uncompressed modules,
+   overlay metacopy
+ - `kernel/04-keep`: external controllers, and the OLED model's drivers
+ - `kernel/05-trim`: generated, disables modules for hardware a Deck lacks
+
+`scripts/trim_kernel_config.bash` writes `05-trim`. It removes a module only
+when every device alias the module declares is on a fixed bus (PCI, ACPI,
+platform, I2C, SPI, DMI, CPU and the like) and no device a captured Deck reports
+matches it. A module without aliases goes with its driver when it sits in that
+driver's directory, as iwlmvm does under iwlwifi, or when every module using it
+is trimmed, as mdev is under kvmgt. USB, HID, Bluetooth and SD drivers stay, as
+do file systems, netfilter, crypto and the other modules without a device alias
+that something kept may load. Layers after `valve/deck` can enable a trimmed
+option again; the script lists those.
+
+`hardware/modules` and `hardware/modalias` list the loaded modules and device
+aliases of each captured Deck. Capture another model, then regenerate the trim:
+
+```sh
+$ ./configs/valve/deck/scripts/trim_kernel_config.bash capture root@deck 1940
+$ ./configs/valve/deck/scripts/trim_kernel_config.bash
+```
+
+To build a driver the trim removes, add its option to `kernel/04-keep` and run
+the script again.
 
 ## Updating Over SSH
 
