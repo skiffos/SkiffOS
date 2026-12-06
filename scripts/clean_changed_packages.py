@@ -14,6 +14,11 @@ package in the previous configuration, so that a package which detected an
 optional library at configure time is rebuilt without it. The dependency graph
 comes from `make show-info` saved at the previous configure.
 
+A change to an input of the target tuple, such as the architecture or the C
+library, affects every package. Host tools such as pkgconf name the tuple and
+its sysroot, and every target package was configured against them, so no
+package's own options show the change.
+
 A config file a symbol names, such as the kernel config SkiffOS merges into a
 fixed path, is compared by content. Buildroot reconfigures the package that
 reads it but not the packages built against it, such as out-of-tree kernel
@@ -39,6 +44,23 @@ SYMBOL_ALIASES = {
     "BR2_LINUX_KERNEL": "linux",
     "BR2_TARGET_UBOOT": "uboot",
     "BR2_TARGET_ARM_TRUSTED_FIRMWARE": "arm-trusted-firmware",
+}
+
+
+# Symbols the target tuple (GNU_TARGET_NAME in Buildroot's package/Makefile.in)
+# is computed from. BR2_ARCH already names the architecture and its endianness.
+TUPLE_SYMBOLS = {
+    "BR2_ARCH",
+    "BR2_TOOLCHAIN_BUILDROOT_VENDOR",
+    "BR2_TOOLCHAIN_USES_UCLIBC",
+    "BR2_TOOLCHAIN_USES_MUSL",
+    "BR2_TOOLCHAIN_USES_GLIBC",
+    "BR2_BINFMT_FLAT",
+    "BR2_BINFMT_FDPIC",
+    "BR2_ARM_EABIHF",
+    "BR2_LOONGARCH_ABI_LP64F",
+    "BR2_LOONGARCH_ABI_LP64S",
+    "BR2_POWERPC_CPU_HAS_SPE",
 }
 
 
@@ -198,9 +220,12 @@ def clean(output, old_config, new, old_show_info, old_digests, digests):
 
     owners = {owner_of(sym, symbols) for sym in changed} - {None}
     reconfigured = {owner_of(sym, symbols) for sym in rewritten} - {None}
-    affected = set(owners)
-    for name in owners | reconfigured:
-        affected.update(info[name].get("reverse_dependencies", []))
+    if TUPLE_SYMBOLS.intersection(changed):
+        affected = set(info)
+    else:
+        affected = set(owners)
+        for name in owners | reconfigured:
+            affected.update(info[name].get("reverse_dependencies", []))
     affected = {name for name in affected if not info[name].get("virtual")}
 
     file_lists = read_file_lists(output)
