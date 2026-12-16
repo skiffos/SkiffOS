@@ -41,6 +41,12 @@ if [ "$OLD_SKIFF_VERSION" != "$SKIFF_VERSION" ]; then
     echo "${ACTION_COLOR}Configuration was built with ${OLD_SKIFF_VERSION}, we have ${SKIFF_VERSION}, rebuilding config.${RESET_COLOR}"
     exit 1
 fi
+# A workspace created after its saved selection holds Buildroot's default
+# config until this script writes the merged one and records it here.
+if [ ! -f $BUILDROOT_DIR/build/skiff-configured.config ]; then
+    echo "${ACTION_COLOR}Workspace was never configured, building config.$RESET_COLOR"
+    exit 1
+fi
 if [ -f $SKIFF_FINAL_CONFIG_DIR/skiff_config ]; then
     exist_conf=$(cat $SKIFF_FINAL_CONFIG_DIR/skiff_config)
     if [ "$exist_conf" == "$SKIFF_CONFIG" ]; then
