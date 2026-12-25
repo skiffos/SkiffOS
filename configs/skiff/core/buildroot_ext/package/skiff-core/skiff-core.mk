@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-SKIFF_CORE_VERSION = 4a70ee28ab859a44d1f4d7f8a94c2cd115e8ca03
+SKIFF_CORE_VERSION = 78a434b8f63437693a0a64bd31730b7df9c36b7e
 SKIFF_CORE_SITE = $(call github,skiffos,skiff-core,$(SKIFF_CORE_VERSION))
 SKIFF_CORE_LICENSE = MIT
 SKIFF_CORE_LICENSE_FILES = LICENSE
