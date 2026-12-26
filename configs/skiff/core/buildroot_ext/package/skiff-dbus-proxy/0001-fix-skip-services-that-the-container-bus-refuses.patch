@@ -1,0 +1,65 @@
+From f8ec72125cd1e1bdfb9c4077f34c34d34979716d Mon Sep 17 00:00:00 2001
+From: Christian Stewart <christian@aperture.us>
+Date: Sat, 26 Dec 2026 02:00:05 -0800
+Subject: [PATCH] fix: skip services that the container bus refuses
+
+The proxy exited with an error when the container bus did not allow a name,
+so systemd restarted it forever. Skip that name, and exit successfully when
+no service is left to forward.
+
+Signed-off-by: Christian Stewart <christian@aperture.us>
+---
+ src/skiff-dbus-proxy.c | 24 +++++++++++++++++++++++-
+ 1 file changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/src/skiff-dbus-proxy.c b/src/skiff-dbus-proxy.c
+index 49a3593..eaf85e4 100644
+--- a/src/skiff-dbus-proxy.c
++++ b/src/skiff-dbus-proxy.c
+@@ -348,13 +348,31 @@ static int forward_signal(sd_bus_message *message, void *userdata, sd_bus_error
+         return r < 0 ? r : 0;
+ }
+ 
++// request_container_names claims each service name on the container bus.
++//
++// It drops a service from ctx when the container bus refuses the name: the bus
++// policy does not allow it (-EACCES), or another process in the container
++// already owns it (-EEXIST). A retry would get the same answer until the
++// container changes. Any other error is returned.
+ static int request_container_names(ProxyContext *ctx) {
++        size_t kept = 0;
+         for (size_t i = 0; i < ctx->service_count; i++) {
+-                int r = sd_bus_request_name(ctx->to_bus, ctx->services[i].name, 0);
++                const char *name = ctx->services[i].name;
++                int r = sd_bus_request_name(ctx->to_bus, name, 0);
++                if (r == -EACCES || r == -EEXIST) {
++                        fprintf(stderr,
++                                "Skipping service %s: %s\n",
++                                name,
++                                r == -EACCES ? "the container bus policy does not allow the name"
++                                             : "the name already has an owner in the container");
++                        continue;
++                }
+                 if (r < 0) {
+                         return r;
+                 }
++                ctx->services[kept++] = ctx->services[i];
+         }
++        ctx->service_count = kept;
+         return 0;
+ }
+ 
+@@ -396,6 +414,10 @@ static int run_proxy(ProxyContext *ctx) {
+         if (r < 0) {
+                 return r;
+         }
++        if (ctx->service_count == 0) {
++                fprintf(stderr, "No services to forward, exiting\n");
++                return 0;
++        }
+         r = add_container_filter(ctx);
+         if (r < 0) {
+                 return r;
+-- 
+2.98.0
+

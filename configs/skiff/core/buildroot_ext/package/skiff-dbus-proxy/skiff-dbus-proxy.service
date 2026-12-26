@@ -1,6 +1,8 @@
 [Unit]
 Description=Skiff Core D-Bus proxy
-Requires=docker.service skiff-core.service
+# Do not require skiff-core.service: it exits when its setup is done, so each
+# restart of this unit would run the account setup again.
+Requires=docker.service
 After=docker.service skiff-core.service
 PartOf=skiff-core.service
 
