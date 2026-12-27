@@ -15,7 +15,7 @@
 # Environment:
 #   SKIFF_WORKSPACE   workspace to install (default: default)
 #   SKIFF_SSH_USER    remote user, if not given as user@host (default: root)
-#   SKIFF_SSH_PORT    remote SSH port, if not given as host:port (default: 22)
+#   SKIFF_SSH_PORT    remote SSH port, if not given as host:port (default: from ssh config)
 set -eo pipefail
 
 SSH_DEST=${1%%:*}
@@ -26,9 +26,14 @@ fi
 if [[ ${SSH_DEST} != *@* ]]; then
     SSH_DEST=${SKIFF_SSH_USER:-root}@${SSH_DEST}
 fi
-SSH_PORT=${SKIFF_SSH_PORT:-22}
+SSH_PORT=${SKIFF_SSH_PORT}
 if [[ $1 == *:* ]]; then
     SSH_PORT=${1##*:}
+fi
+# Pass -p only for an explicit port: it overrides Port in ~/.ssh/config.
+SSH_CMD=(ssh)
+if [ -n "${SSH_PORT}" ]; then
+    SSH_CMD+=(-p "${SSH_PORT}")
 fi
 BOOT_DIR=/mnt/persist/boot
 
@@ -58,14 +63,14 @@ skiff_release=$(grep "^VERSION=" "${IMAGES_DIR}/skiff-release" | cut -d= -f2)
 skiff_release="${skiff_release}-1"
 kernel_name=bzImage-skiffos-${skiff_release}
 squashfs_name=init-skiffos-${skiff_release}.squashfs
-echo "Installing ${skiff_release} to ${SSH_DEST}:${BOOT_DIR} (port ${SSH_PORT})"
+echo "Installing ${skiff_release} to ${SSH_DEST}:${BOOT_DIR}${SSH_PORT:+ (port ${SSH_PORT})}"
 
 remote() {
-    ssh -p "${SSH_PORT}" "${SSH_DEST}" "bash -s"
+    "${SSH_CMD[@]}" "${SSH_DEST}" "bash -s"
 }
 # copy_to copies a file or directory $1 to BOOT_DIR/$2 on the target.
 copy_to() {
-    rsync -rv --progress --inplace -e "ssh -p ${SSH_PORT}" "$1" "${SSH_DEST}:${BOOT_DIR}/$2"
+    rsync -rv --progress --inplace -e "${SSH_CMD[*]}" "$1" "${SSH_DEST}:${BOOT_DIR}/$2"
 }
 
 payload=("${UIMG_PATH}" "${SQUASHFS_PATH}" "${SKIFF_INIT_DIR}")
