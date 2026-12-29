@@ -1,4 +1,4 @@
-From 2ee4b1553f3d84f7f668bc3846a2f2e87f431654 Mon Sep 17 00:00:00 2001
+From b1dd02e8a5a449bfc5e255e69157d09729d74c71 Mon Sep 17 00:00:00 2001
 From: Christian Stewart <christian@paral.in>
 Date: Mon, 25 Jan 2021 04:34:09 -0800
 Subject: [PATCH] HACK: WSL2: libcontainer: avoid mount --move
@@ -11,34 +11,34 @@ It appears to succeed, but the mountpoint is not actually moved.
 
 Signed-off-by: Christian Stewart <christian@paral.in>
 ---
- libcontainer/rootfs_linux.go     | 47 ++++++++++++++++++++++----------
- libcontainer/setns_init_linux.go | 15 ++++++++++
- libcontainer/wsl.go              | 15 ++++++++++
- 3 files changed, 63 insertions(+), 14 deletions(-)
+ libcontainer/rootfs_linux.go     | 46 ++++++++++++++++++++++----------
+ libcontainer/setns_init_linux.go | 15 +++++++++++
+ libcontainer/wsl.go              | 15 +++++++++++
+ 3 files changed, 62 insertions(+), 14 deletions(-)
  create mode 100644 libcontainer/wsl.go
 
 diff --git a/libcontainer/rootfs_linux.go b/libcontainer/rootfs_linux.go
-index c3f88fc7..cf3db89d 100644
+index d8db566..c254ba4 100644
 --- a/libcontainer/rootfs_linux.go
 +++ b/libcontainer/rootfs_linux.go
-@@ -53,6 +53,9 @@ func needsSetupDev(config *configs.Config) bool {
+@@ -169,6 +169,9 @@ func setupAndMountToRootfs(pipe *syncSocket, config *configs.Config, mountConfig
  // finalizeRootfs after this function to finish setting up the rootfs.
- func prepareRootfs(pipe io.ReadWriter, iConfig *initConfig, mountFds []int) (err error) {
+ func prepareRootfs(pipe *syncSocket, iConfig *initConfig) (err error) {
  	config := iConfig.Config
 +
 +	// WSL2: NOTE: currently we are in /, and not the chroot.
 +
- 	if err := prepareRoot(config); err != nil {
- 		return fmt.Errorf("error preparing rootfs: %w", err)
- 	}
-@@ -135,13 +138,21 @@ func prepareRootfs(pipe io.ReadWriter, iConfig *initConfig, mountFds []int) (err
- 		return err
+ 	prepare := prepareRoot
+ 	if !config.Namespaces.Contains(configs.NEWNS) {
+ 		prepare = prepareRootInHostMountNS
+@@ -235,13 +238,20 @@ func prepareRootfs(pipe *syncSocket, iConfig *initConfig) (err error) {
+ 		}
  	}
  
 -	if config.NoPivotRoot {
 -		err = msMoveRoot(config.Rootfs)
 -	} else if config.Namespaces.Contains(configs.NEWNS) {
--		err = pivotRoot(config.Rootfs)
+-		err = pivotRoot(rootFd)
 -	} else {
 -		err = chroot()
 -	}
@@ -51,16 +51,15 @@ index c3f88fc7..cf3db89d 100644
 +		if config.NoPivotRoot {
 +			err = msMoveRoot(config.Rootfs)
 +		} else if config.Namespaces.Contains(configs.NEWNS) {
-+			err = pivotRoot(config.Rootfs)
++			err = pivotRoot(rootFd)
 +		} else {
 +			err = chroot()
 +		}
 +	*/
-+
  	if err != nil {
  		return fmt.Errorf("error jailing process inside rootfs: %w", err)
  	}
-@@ -180,11 +191,14 @@ func finalizeRootfs(config *configs.Config) (err error) {
+@@ -293,11 +303,14 @@ func finalizeRootfs(config *configs.Config) (err error) {
  	}
  
  	// set rootfs ( / ) as readonly
@@ -79,18 +78,18 @@ index c3f88fc7..cf3db89d 100644
  
  	if config.Umask != nil {
  		unix.Umask(int(*config.Umask))
-@@ -979,9 +993,14 @@ func msMoveRoot(rootfs string) error {
+@@ -1267,9 +1280,14 @@ func msMoveRoot(rootfs string) error {
  	}
  
  	// Move the rootfs on top of "/" in our mount namespace.
--	if err := mount(rootfs, "/", "", "", unix.MS_MOVE, ""); err != nil {
+-	if err := mount(rootfs, "/", "", unix.MS_MOVE, ""); err != nil {
 -		return err
 -	}
 +	// WSL2: mount --move {path} / fails silently.
 +	// The chroot() still works (changes dir to ., which is rootfs).
 +	// Therefore the container still starts, but "exec" will be in the wrong place.
 +	/*
-+		if err := mount(rootfs, "/", "", "", unix.MS_MOVE, ""); err != nil {
++		if err := mount(rootfs, "/", "", unix.MS_MOVE, ""); err != nil {
 +			return err
 +		}
 +	*/
@@ -98,10 +97,10 @@ index c3f88fc7..cf3db89d 100644
  }
  
 diff --git a/libcontainer/setns_init_linux.go b/libcontainer/setns_init_linux.go
-index 09ab552b..4eea4574 100644
+index 989e5ae..324284c 100644
 --- a/libcontainer/setns_init_linux.go
 +++ b/libcontainer/setns_init_linux.go
-@@ -30,6 +30,21 @@ func (l *linuxSetnsInit) getSessionRingName() string {
+@@ -33,6 +33,21 @@ func (l *linuxSetnsInit) getSessionRingName() string {
  }
  
  func (l *linuxSetnsInit) Init() error {
@@ -121,15 +120,15 @@ index 09ab552b..4eea4574 100644
 +	}
 +
  	if !l.config.Config.NoNewKeyring {
- 		if err := selinux.SetKeyLabel(l.config.ProcessLabel); err != nil {
- 			return err
+ 		if l.config.ProcessLabel != "" {
+ 			if err := selinux.SetKeyLabel(l.config.ProcessLabel); err != nil {
 diff --git a/libcontainer/wsl.go b/libcontainer/wsl.go
 new file mode 100644
-index 00000000..ede2bc5e
+index 0000000..0ebc54a
 --- /dev/null
 +++ b/libcontainer/wsl.go
 @@ -0,0 +1,15 @@
-+// +build linux
++//go:build linux
 +
 +package libcontainer
 +
@@ -145,5 +144,5 @@ index 00000000..ede2bc5e
 +	return unix.Chdir("/")
 +}
 -- 
-2.40.1
+2.53.0
 
